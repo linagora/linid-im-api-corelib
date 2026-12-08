@@ -2,11 +2,6 @@
 
 ## Git conventions
 
-### 💬 Branch naming
-Voici une version enrichie pour prendre en compte **tous les types de branches** que tu mentionnes, tout en gardant une structure claire et professionnelle :
-
----
-
 ## 🌿 Branch Naming Convention
 
 All branches must follow one of the predefined naming patterns listed below:
@@ -28,10 +23,6 @@ All branches must follow one of the predefined naming patterns listed below:
 * Branch names must be **descriptive** and **concise**.
 * Avoid generic names like `fix`, `update`, or `new-feature`.
 
----
-
-Would you like a Git hook or CI check to enforce this convention automatically?
-
 
 ### 💬 Commit message format
 
@@ -52,7 +43,8 @@ We follow the [Conventional Commits](https://www.conventionalcommits.org) specif
 - `test`: Adding or correcting tests
 - `security`: A change that addresses a security vulnerability or improves security
 - `deprecated`: Marking features, APIs, or components as obsolete (scheduled for removal)
-- `chore`: Maintenance, build, dependencies, etc
+- `build`: Changes to the build, the CI or the dependencies
+- `chore`: Other maintenance tasks
 
 **Examples**:
 
@@ -69,18 +61,6 @@ version updates.
 For more details on how tags and commits affect the release process, see:
 👉 [https://github.com/Zorin95670/semantic-version](https://github.com/Zorin95670/semantic-version)
 
-### 🔏 Commit signing (GPG)
-
-All commits **must be signed** using [GPG](https://docs.gitlab.com/ee/user/project/repository/gpg_signed_commits/):
-
-```bash
-git commit -S -m "feat(core): add Kafka support"
-```
-
-Your commits will be rejected if not signed.
-
-💡 If you're unsure how to set up commit signing, refer to GitLab's documentation.
-
 ## 📚 Functional Documentation and Diagrams
 
 ### 📁 `docs` Directory
@@ -92,32 +72,6 @@ All functional documentation (business specifications, use cases, etc.) is store
 ```
 
 Please keep this folder organized and up to date.
-
-### 🖊️ Diagrams with Mermaid
-
-We use [Mermaid](https://mermaid.js.org/) to create diagrams (such as flows, sequences, and architecture visuals).
-
-Diagram source files should be written in Markdown or `.mmd` format and stored inside the `docs` directory.
-
-### ⚙️ Install Mermaid CLI
-
-To generate diagram images from Mermaid files, install the CLI tool:
-
-```bash
-npm install -g @mermaid-js/mermaid-cli
-```
-
-### 🖼️ Generate PNG Diagrams
-
-Example command to generate a PNG from a Mermaid file:
-
-```bash
-mmdc -i docs/X.mmd -o docs/X.svg
-```
-
-💡 _Any modification to a Mermaid diagram **must include a manual regeneration** of its corresponding PNG image._
-
-Make sure the updated image file is included in the same commit as the diagram source changes.
 
 ## 🧼 Code Style and Checkstyle
 
@@ -231,7 +185,7 @@ Any violations will cause the build to fail. Make sure to fix them or run `mvn s
 
 ## 🧪 Run Unit Tests
 
-This project uses **JUnit 5**, to run unit tests :
+This project uses **JUnit Jupiter**. To run unit tests:
 
 ```bash
 mvn test
