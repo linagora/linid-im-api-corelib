@@ -25,9 +25,9 @@
  */
 
 /**
- * Provides centralized exception handling across the Identity Manager Core application.
+ * Provides the exceptions shared by LinID Identity Manager and its plugins.
  *
- * <p>This package defines custom exception types and mechanisms to standardize error management,
- * reporting, and propagation throughout the system.
+ * <p>An {@link io.github.linagora.linid.im.corelib.exception.ApiException} carries an HTTP status
+ * code and a translated error, and is turned into an HTTP error response by LinID Identity Manager.
  */
 package io.github.linagora.linid.im.corelib.exception;

@@ -25,9 +25,10 @@
  */
 
 /**
- * Provides internationalization (i18n) support for the Identity Manager Core application.
+ * Provides the internationalization (i18n) types shared by LinID Identity Manager and its plugins.
  *
- * <p>This package contains services and utilities for managing localized messages, allowing dynamic
- * message resolution based on language or locale preferences.
+ * <p>An {@link io.github.linagora.linid.im.corelib.i18n.I18nMessage} is a translation key with its
+ * parameters. The {@link io.github.linagora.linid.im.corelib.i18n.I18nService} contract is
+ * implemented by LinID Identity Manager.
  */
 package io.github.linagora.linid.im.corelib.i18n;
