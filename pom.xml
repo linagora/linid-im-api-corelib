@@ -5,9 +5,9 @@
   <groupId>io.github.linagora.linid.im</groupId>
   <artifactId>linid-im-api-corelib</artifactId>
   <version>0.13.0</version>
-  <name>Identity Manager API Core Lib</name>
-  <description>The central runtime module that provides plugin management, dynamic configuration loading, and
-        integration logic for the Identity Manager platform.</description>
+  <name>LinID Identity Manager Core Lib</name>
+  <description>Library used to write LinID Identity Manager plugins (SSO plugins and client plugins): code shared
+        by LinID Identity Manager and its plugins.</description>
   <url>https://github.com/linagora/linid-im-api-corelib</url>
   <licenses>
     <license>
@@ -59,32 +59,13 @@
   </dependencyManagement>
   <dependencies>
     <dependency>
-      <groupId>org.springframework.data</groupId>
-      <artifactId>spring-data-commons</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-annotations</artifactId>
     </dependency>
     <dependency>
-      <groupId>tools.jackson.dataformat</groupId>
-      <artifactId>jackson-dataformat-yaml</artifactId>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.plugin</groupId>
-      <artifactId>spring-plugin-core</artifactId>
-      <version>4.0.0</version>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -95,11 +76,6 @@
   </dependencies>
   <build>
     <plugins>
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
-        <version>${spring-boot.version}</version>
-      </plugin>
       <plugin>
         <artifactId>maven-enforcer-plugin</artifactId>
         <version>3.6.2</version>
