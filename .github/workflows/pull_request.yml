@@ -4,12 +4,18 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+
 jobs:
   delete-comments:
     name: Delete bot comment(s)
-    runs-on: ubuntu-latest
+    runs-on: linagora
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
-      - uses: izhangzhihao/delete-comment@master
+      - uses: izhangzhihao/delete-comment@d075704468e1cf74e60944d9f335351213c34d85
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           delete_user_name: github-actions[bot]
@@ -17,122 +23,233 @@ jobs:
 
   branch-naming-rules:
     name: Check branch name
-    runs-on: ubuntu-latest
+    needs: [delete-comments]
+    runs-on: linagora
     steps:
-      - uses: deepakputhraya/action-branch-name@master
+      - uses: deepakputhraya/action-branch-name@5f1cc199284b75145ec2d13434422e6987cf6af8
         with:
-          regex: '^(feature|bugfix|improvement|library||hotfix)\/[a-z0-9_.-]+$'
-          allowed_prefixes: 'feature,bugfix,improvement,library,hotfix'
+          regex: '^(feature|bugfix|improvement|library|hotfix)\/[a-z0-9_.-]+$'
+          allowed_prefixes: "feature,bugfix,improvement,library,hotfix"
           ignore: main
           min_length: 5
-          max_length: 50
+          max_length: 75
 
-  commit-message-check:
-    name: Commit message check
-    runs-on: ubuntu-latest
+  commit-checks:
+    name: Check commit messages
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
         with:
-          java-version: '25'
-          distribution: 'temurin'
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
 
-      - name: Cache Maven dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+      # The semantic-version plugin computes the releases from the commit messages: the same tool checks them
+      - name: Check commit messages with semantic-version plugin
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp io.github.zorin95670:semantic-version:0.4.0:check-commit -DnoMerge=true
 
-      - name: Check commit message with semantic-version plugin
-        run: mvn -ntp io.github.zorin95670:semantic-version:0.4.0:check-commit -DnoMerge=true
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
 
-  checkstyle:
+  check-style:
     name: Code style
-    runs-on: ubuntu-latest
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 25 for x64
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
         with:
-          java-version: '25'
-          distribution: 'temurin'
-          architecture: x64
-      - name: Cache Maven dependencies
-        uses: actions/cache@v4
+          persist-credentials: false
+
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
+
       - name: Execute checkstyle
-        run: mvn -ntp checkstyle:check
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp checkstyle:check
+
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
+
+  javadoc:
+    name: Javadoc
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
+        with:
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
+
+      - name: Generate Javadoc
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp clean compile javadoc:javadoc
+
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
 
   tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - name: Set up JDK 25 for x64
-        uses: actions/setup-java@v4
+          persist-credentials: false
+
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
         with:
-          java-version: '25'
-          distribution: 'temurin'
-          architecture: x64
-      - name: Cache Maven dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
-      - name: Install Pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
+
       - name: Execute unit tests
-        run: mvn -ntp test
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp test
+
       - name: Execute mutation tests
-        run: mvn -ntp org.pitest:pitest-maven:mutationCoverage
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp org.pitest:pitest-maven:mutationCoverage
+
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
+
       - name: Extract summary from pitest
         run: echo "<html><head></head><body><h1>Pit Test Coverage Report</h1><h3>Project Summary</h3>" > pitest.html && perl -0777 -ne 'print "$1\n" if /(<table>.*?<\/table>)/s' target/pit-reports/index.html >> pitest.html && echo "</body></html>" >> pitest.html
-      - name: Convert pitest report to markdown
-        run: pandoc --from html --to markdown_github --no-highlight pitest.html
+
       - name: Post comment
-        uses: luukkemp/pr-comment@2024.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
+          header: tests
           path: pitest.html
 
   check-dependencies:
     name: Check dependencies
-    runs-on: ubuntu-latest
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 25 for x64
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
         with:
-          java-version: '25'
-          distribution: 'temurin'
-          architecture: x64
-      - name: Cache Maven dependencies
-        uses: actions/cache@v4
+          persist-credentials: false
+
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
+
       - name: Execute check dependencies
-        run: mvn -ntp versions:display-dependency-updates -DprocessDependencyManagement=false > dependency-updates.txt
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp versions:display-dependency-updates -DprocessDependencyManagement=false -Dversions.outputFile=dependency-updates.txt
+
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
+
       - name: Post comment
-        uses: luukkemp/pr-comment@2024.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
+          header: check-dependencies
           path: dependency-updates.txt
+
+  security-sast:
+    name: Security - SAST
+    needs: [delete-comments]
+    runs-on: linagora
+    container:
+      image: harbor.linagora.com/docker-hub-proxy/library/maven:3.9.16-eclipse-temurin-25
+      credentials:
+        username: ${{ secrets.HARBOR_USERNAME }}
+        password: ${{ secrets.HARBOR_TOKEN }}
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java
+      - name: Configure Maven proxy
+        uses: ./.github/actions/maven-proxy
+        with:
+          username: ${{ secrets.MAVEN_PROXY_USERNAME }}
+          password: ${{ secrets.MAVEN_PROXY_PASSWORD }}
+      - name: Build Java project
+        run: mvn -s "$RUNNER_TEMP/maven-settings.xml" -ntp test-compile
+      - name: Remove Maven proxy credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/maven-settings.xml"
+      - uses: github/codeql-action/analyze@v4
+
+  security-dependency-review:
+    name: Security - Dependency Review
+    needs: [delete-comments]
+    runs-on: linagora
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@v5
+
+  security-github-actions:
+    name: Security - GitHub Actions
+    needs: [delete-comments]
+    runs-on: linagora
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@3dc1ecc9bcb9e94e9b2c709687979e1298497054 # v0.6.2
