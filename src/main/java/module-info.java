@@ -27,32 +27,13 @@
 /**
  * Module declaration for io.github.linagora.linid.im.
  *
- * <p>This module exports packages related to Identity Manager API Core plugin system, including
- * configuration, providers, routing, tasks, validation, and entities.
- *
- * <p>It requires various Spring and Jackson modules as dependencies.
+ * <p>This module is the library used to write LinID Identity Manager plugins (SSO plugins and
+ * client plugins). It exports the code shared by LinID Identity Manager and its plugins: API
+ * exceptions and internationalized messages.
  */
 module io.github.linagora.linid.im {
   exports io.github.linagora.linid.im.corelib.exception;
   exports io.github.linagora.linid.im.corelib.i18n;
-  exports io.github.linagora.linid.im.corelib.plugin.authentication;
-  exports io.github.linagora.linid.im.corelib.plugin.config;
-  exports io.github.linagora.linid.im.corelib.plugin.config.dto;
-  exports io.github.linagora.linid.im.corelib.plugin.provider;
-  exports io.github.linagora.linid.im.corelib.plugin.route;
-  exports io.github.linagora.linid.im.corelib.plugin.task;
-  exports io.github.linagora.linid.im.corelib.plugin.validation;
-  exports io.github.linagora.linid.im.corelib.plugin.entity;
 
-  requires spring.plugin.core;
   requires com.fasterxml.jackson.annotation;
-  requires spring.data.commons;
-  requires java.net.http;
-  requires spring.web;
-  requires org.apache.tomcat.embed.core;
-  requires spring.core;
-  requires spring.context;
-  requires spring.beans;
-  requires tools.jackson.core;
-  requires tools.jackson.databind;
 }
